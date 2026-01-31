@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Đặt vé máy bay</title>
+
+<style>
+body{font-family:Arial;background:#f5f7fa;padding:10px}
+.box{background:#fff;padding:15px;border-radius:10px;margin-bottom:10px}
+h2{color:#0a74da;text-align:center}
+select,input,button{width:100%;padding:8px;margin-top:8px}
+button{background:orange;color:#fff;border:none;border-radius:6px}
+.flight{border:1px solid #ddd;padding:10px;margin-top:10px;border-radius:8px}
+.flight img{height:28px;vertical-align:middle;margin-right:8px}
+.seat{display:inline-block;width:32px;height:32px;margin:5px;line-height:32px;
+text-align:center;border-radius:5px;color:#fff;cursor:pointer}
+.free{background:#4caf50}
+.sold{background:#f44336}
+.selected{background:#ffc107;color:#000}
+.hidden{display:none}
+.qr-center{display:flex;justify-content:center;margin:15px 0}
+.footer{text-align:center;margin-top:20px;font-size:12px;color:#888}
+</style>
+</head>
+
+<body>
+
+<!-- STEP 1 -->
+<div class="box" id="step1">
+<h2>Thông tin chuyến bay</h2>
+
+<select>
+<option>HAN - Hà Nội</option>
+<option>SGN - TP.HCM</option>
+<option>DAD - Đà Nẵng</option>
+</select>
+
+<select>
+<option>SGN - TP.HCM</option>
+<option>HAN - Hà Nội</option>
+<option>DAD - Đà Nẵng</option>
+</select>
+
+<input type="date">
+
+<select id="ticket">
+<option value="1200000">Phổ thông - 1.200.000đ</option>
+<option value="1900000">Thương gia - 1.900.000đ</option>
+</select>
+
+<button onclick="showFlights()">Tìm chuyến bay</button>
+</div>
+
+<!-- STEP 2 -->
+<div class="box hidden" id="step2">
+<h2>Chọn chuyến bay</h2>
+<div id="flights"></div>
+</div>
+
+<!-- STEP 3 -->
+<div class="box hidden" id="step3">
+<h2>Chọn ghế</h2>
+<div id="seats"></div>
+<button onclick="confirmBooking()">Xác nhận đặt chỗ</button>
+</div>
+
+<!-- STEP 4 -->
+<div class="box hidden" id="step4">
+<h2>Thanh toán VNPay</h2>
+
+<p style="text-align:center"><b>Số tiền cần thanh toán</b></p>
+<p id="payAmount" style="text-align:center;font-size:18px;color:green"></p>
+
+<div class="qr-center">
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=VNPAY-DEMO">
+</div>
+
+<button onclick="payByApp()">Thanh toán bằng app ngân hàng</button>
+<p id="payStatus" style="text-align:center;margin-top:10px;color:#0a74da"></p>
+</div>
+
+<!-- STEP 5 -->
+<div class="box hidden" id="step5">
+<h2>✅ Thanh toán thành công</h2>
+<p><b>Mã vé:</b> <span id="code"></span></p>
+<p>QR vé điện tử</p>
+<div class="qr-center">
+<img id="ticketQR">
+</div>
+</div>
+
+<div class="footer">edit by W' Haii</div>
+
+<script>
+let basePrice=1200000;
+let selectedSeat=null;
+
+const flightsData=[
+{air:"Vietnam Airlines",logo:"https://upload.wikimedia.org/wikipedia/vi/7/7b/Vietnam_Airlines_logo.svg",time:"08:00 - 10:10",extra:200000},
+{air:"Vietnam Airlines",logo:"https://upload.wikimedia.org/wikipedia/vi/7/7b/Vietnam_Airlines_logo.svg",time:"14:00 - 16:10",extra:150000},
+
+{air:"VietJet Air",logo:"https://upload.wikimedia.org/wikipedia/vi/6/6d/VietJet_Air_logo.svg",time:"09:00 - 11:00",extra:0},
+{air:"VietJet Air",logo:"https://upload.wikimedia.org/wikipedia/vi/6/6d/VietJet_Air_logo.svg",time:"18:00 - 20:00",extra:50000},
+
+{air:"Bamboo Airways",logo:"https://upload.wikimedia.org/wikipedia/vi/5/5b/Bamboo_Airways_logo.svg",time:"07:30 - 09:30",extra:100000},
+{air:"Bamboo Airways",logo:"https://upload.wikimedia.org/wikipedia/vi/5/5b/Bamboo_Airways_logo.svg",time:"13:30 - 15:30",extra:50000},
+
+{air:"Pacific Airlines",logo:"https://upload.wikimedia.org/wikipedia/vi/f/f5/Pacific_Airlines_logo.svg",time:"10:00 - 12:00",extra:-100000},
+{air:"Pacific Airlines",logo:"https://upload.wikimedia.org/wikipedia/vi/f/f5/Pacific_Airlines_logo.svg",time:"19:00 - 21:00",extra:-50000}
+];
+
+function showFlights(){
+  basePrice=Number(document.getElementById("ticket").value);
+  document.getElementById("step2").classList.remove("hidden");
+  const f=document.getElementById("flights");
+  f.innerHTML="";
+  flightsData.forEach(x=>{
+    const price=basePrice+x.extra;
+    f.innerHTML+=`
+    <div class="flight">
+      <img src="${x.logo}">
+      <b>${x.air}</b><br>
+      Giờ bay: ${x.time}<br>
+      Giá vé: <b>${price.toLocaleString()} VNĐ</b><br>
+      <button onclick="chooseFlight(${price})">Chọn chuyến</button>
+    </div>`;
+  });
+}
+
+function chooseFlight(price){
+  basePrice=price;
+  document.getElementById("step3").classList.remove("hidden");
+  const s=document.getElementById("seats");
+  s.innerHTML="";
+  selectedSeat=null;
+  for(let i=1;i<=24;i++){
+    const cls=Math.random()>0.7?"sold":"free";
+    s.innerHTML+=`<div class="seat ${cls}" onclick="pickSeat(this)">${i}</div>`;
+  }
+}
+
+function pickSeat(el){
+  if(el.classList.contains("sold"))return;
+  document.querySelectorAll(".seat").forEach(s=>s.classList.remove("selected"));
+  el.classList.add("selected");
+  selectedSeat=el.innerText;
+}
+
+function confirmBooking(){
+  if(!selectedSeat){alert("Vui lòng chọn ghế");return;}
+  document.getElementById("step4").classList.remove("hidden");
+  document.getElementById("payAmount").innerText=basePrice.toLocaleString()+" VNĐ";
+}
+
+function payByApp(){
+  const st=document.getElementById("payStatus");
+  st.innerText="Đang chuyển sang app ngân hàng...";
+  setTimeout(()=>{
+    st.innerText="Đang xử lý thanh toán...";
+    setTimeout(()=>{
+      document.getElementById("step4").classList.add("hidden");
+      document.getElementById("step5").classList.remove("hidden");
+      const code="VE"+Math.floor(Math.random()*90000+10000);
+      document.getElementById("code").innerText=code;
+      document.getElementById("ticketQR").src=
+      "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data="+code;
+    },4000);
+  },1000);
+}
+</script>
+
+</body>
+</html>
